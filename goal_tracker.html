@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Goal Tracker</title>
+<style>
+:root{--bg:#101010;--card:#1b1b1b;--card2:#242424;--gold:#D4AF37;--text:#f5f5f5;--muted:#999;--border:#333}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Arial,sans-serif;min-height:100vh}
+header{padding:20px 6%;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-size:22px;font-weight:bold}.logo span{color:var(--gold)}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:8px;padding:10px 15px;font-weight:600}
+.primary{background:var(--gold);color:#111}.secondary{background:var(--card2);color:white;border:1px solid var(--border)}
+.container{max-width:1100px;margin:auto;padding:28px 5%}
+.hero{margin-bottom:25px}.hero h1{font-size:30px;margin:8px 0}
+.muted{color:var(--muted);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:25px 0}
+.stat,.panel{background:var(--card);padding:20px;border:1px solid var(--border);border-radius:13px}
+.stat h2{color:var(--gold);font-size:27px;margin-top:12px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:17px}
+.goal-card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:20px;margin-bottom:18px}
+.goal-card h3{font-size:20px;margin-bottom:8px}
+.progress{height:8px;background:#333;border-radius:20px;overflow:hidden;margin:12px 0}
+.progress div{height:100%;background:var(--gold);transition:.3s}
+input{background:var(--card2);color:white;border:1px solid var(--border);padding:12px;border-radius:8px;width:100%;outline:none}
+input:focus{border-color:var(--gold)}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 7px}
+.modal{position:fixed;inset:0;background:#000b;z-index:10;display:none;align-items:center;justify-content:center;padding:15px}
+.modal.show{display:flex}.modal-box{background:var(--card);padding:23px;border-radius:15px;width:100%;max-width:450px;max-height:90vh;overflow:auto;border:1px solid var(--border)}
+.modal-head{display:flex;justify-content:space-between;align-items:center}.modal-head button{background:transparent;color:white;font-size:22px;padding:0}
+.modal-buttons{display:flex;gap:10px;margin-top:20px}.modal-buttons button{flex:1}
+.item{display:flex;align-items:center;gap:12px;background:var(--card2);padding:13px;border-radius:9px;margin-top:9px}
+.item input[type=checkbox]{width:19px;height:19px;accent-color:var(--gold)}
+.item-content{flex:1;min-width:0}.item-content strong{font-size:14px;overflow-wrap:anywhere}
+.item-content small{display:block;color:var(--muted);margin-top:5px}
+.item.done strong{text-decoration:line-through;color:var(--muted)}
+.item button{padding:7px;background:transparent;color:var(--muted)}
+.back{background:transparent;color:var(--gold);padding:0;margin-bottom:18px}
+.empty{text-align:center;padding:30px 10px;color:var(--muted)}
+.day-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin-top:15px}
+.day{background:var(--card2);border-radius:7px;text-align:center;padding:9px 2px;font-size:12px;cursor:pointer;border:1px solid transparent}
+.day.has{border-color:var(--gold)}.day.done{background:#174b36;color:#8af0b9}
+.month-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.month-card{background:var(--card2);border:1px solid var(--border);padding:15px;border-radius:10px;cursor:pointer}
+.month-card:hover{border-color:var(--gold)}
+footer{text-align:center;padding:30px;color:var(--muted);font-size:12px}
+@media(max-width:600px){header{padding:16px 5%}.container{padding:22px 4%}.hero h1{font-size:25px}.stats{gap:8px}.stat{padding:13px 9px}.stat h2{font-size:20px}.stat p{font-size:12px}.month-grid{grid-template-columns:repeat(2,1fr)}.goal-card{padding:15px}.day-grid{gap:4px}.day{padding:8px 0;font-size:10px}}
+</style>
+</head>
+<body>
+<header><div class="logo">GOAL<span>TRACKER.</span></div><button class="secondary" onclick="changeYear()">📅 <span id="yearLabel"></span></button></header>
+<main class="container">
+<section class="hero"><p class="muted">YOUR JOURNEY STARTS HERE</p><h1>Turn Dreams Into Goals. 🎯</h1><p class="muted">One year. Twelve months. Every day matters.</p></section>
+<section class="stats">
+<div class="stat"><p class="muted">Total Goals</p><h2 id="total">0</h2></div>
+<div class="stat"><p class="muted">Completed</p><h2 id="completed">0</h2></div>
+<div class="stat"><p class="muted">Progress</p><h2 id="percentage">0%</h2></div>
+</section>
+<section class="panel" style="margin-bottom:25px"><div class="section-head"><h3>Overall Progress</h3><span id="progressText" class="muted">0%</span></div><div class="progress"><div id="mainProgress" style="width:0%"></div></div></section>
+<div id="app"></div>
+</main>
+<footer>GOAL TRACKER • PLAN YOUR YEAR • OWN YOUR DAYS</footer>
+<div class="modal" id="modal"><div class="modal-box">
+<div class="modal-head"><h3 id="modalTitle">Add Goal</h3><button onclick="closeModal()">×</button></div>
+<form id="goalForm"><label>Goal Name</label><input id="goalName" placeholder="Enter your goal..." required maxlength="150">
+<label>Description (Optional)</label><input id="goalDesc" placeholder="Add details..." maxlength="250">
+<div class="modal-buttons"><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button class="primary" type="submit">Save Goal</button></div></form>
+</div></div>
+<script>
+const KEY="goalTracker_v1";let year=new Date().getFullYear(),data=load(),view="year",selectedMonth=0,selectedWeek=0,selectedDate="",editId=null;
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function getYear(){if(!data[year])data[year]={goals:[],months:{}};return data[year]}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function monthName(m){return new Date(year,m,1).toLocaleString("en",{month:"long"})}
+function daysInMonth(m){return new Date(year,m+1,0).getDate()}
+function monthWeeks(m){let weeks=[],count=daysInMonth(m);for(let start=1;start<=count;start+=7)weeks.push({start,end:Math.min(start+6,count)});return weeks}
+function dateKey(m,d){return year+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
+function allGoals(){let y=getYear(),list=[...y.goals];Object.values(y.months).forEach(m=>{list.push(...m.goals);Object.values(m.weeks).forEach(w=>{list.push(...w.goals);Object.values(w.days).forEach(day=>list.push(...day.goals))})});return list}
+function stats(){let a=allGoals(),done=a.filter(g=>g.done).length,p=a.length?Math.round(done/a.length*100):0;document.getElementById("total").textContent=a.length;document.getElementById("completed").textContent=done;document.getElementById("percentage").textContent=p+"%";document.getElementById("progressText").textContent=p+"%";document.getElementById("mainProgress").style.width=p+"%"}
+function monthData(m){let y=getYear();if(!y.months[m])y.months[m]={goals:[],weeks:{}};return y.months[m]}
+function weekData(m,w){let md=monthData(m);if(!md.weeks[w])md.weeks[w]={goals:[],days:{}};return md.weeks[w]}
+function dayData(m,d){let week=monthWeeks(m).findIndex(x=>d>=x.start&&d<=x.end),wd=weekData(m,week);if(!wd.days[d])wd.days[d]={goals:[]};return wd.days[d]}
+function currentGoals(){let y=getYear();if(view==="year")return y.goals;if(view==="month")return monthData(selectedMonth).goals;if(view==="week")return weekData(selectedMonth,selectedWeek).goals;if(view==="day")return dayData(selectedMonth,Number(selectedDate.split("-")[2])).goals}
+function addGoal(){editId=null;document.getElementById("modalTitle").textContent="Add Goal";document.getElementById("goalForm").reset();document.getElementById("modal").classList.add("show");document.getElementById("goalName").focus()}
+function closeModal(){document.getElementById("modal").classList.remove("show")}
+document.getElementById("goalForm").addEventListener("submit",e=>{e.preventDefault();let list=currentGoals(),name=document.getElementById("goalName").value.trim(),desc=document.getElementById("goalDesc").value.trim();if(!name)return;if(editId){let g=list.find(x=>x.id===editId);if(g){g.name=name;g.desc=desc}}else list.push({id:uid(),name,desc,done:false});save();closeModal();render()});
+function editGoal(id){let g=currentGoals().find(x=>x.id===id);if(!g)return;editId=id;document.getElementById("modalTitle").textContent="Edit Goal";document.getElementById("goalName").value=g.name;document.getElementById("goalDesc").value=g.desc||"";document.getElementById("modal").classList.add("show")}
+function toggleGoal(id){let g=currentGoals().find(x=>x.id===id);if(g){g.done=!g.done;save();render()}}
+function deleteGoal(id){if(!confirm("Delete this goal?"))return;let list=currentGoals(),index=list.findIndex(x=>x.id===id);if(index>=0){list.splice(index,1);save();render()}}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function goalList(){let list=currentGoals();if(!list.length)return '<div class="empty">No goals yet. Add your first goal! ✨</div>';return list.map(g=>`<div class="item ${g.done?'done':''}"><input type="checkbox" ${g.done?'checked':''} onchange="toggleGoal('${g.id}')"><div class="item-content"><strong>${escapeHTML(g.name)}</strong>${g.desc?`<small>${escapeHTML(g.desc)}</small>`:""}</div><button onclick="editGoal('${g.id}')" aria-label="Edit goal">✎</button><button onclick="deleteGoal('${g.id}')" aria-label="Delete goal">✕</button></div>`).join("")}
+function monthProgress(m){let md=monthData(m),list=[...md.goals];Object.values(md.weeks).forEach(w=>{list.push(...w.goals);Object.values(w.days).forEach(d=>list.push(...d.goals))});return list.length?Math.round(list.filter(g=>g.done).length/list.length*100):0}
+function monthCount(m){let md=monthData(m),n=md.goals.length;Object.values(md.weeks).forEach(w=>{n+=w.goals.length;Object.values(w.days).forEach(d=>n+=d.goals.length)});return n}
+function changeYear(){let input=prompt("Enter year:",year);if(input===null)return;let n=Number(input);if(!Number.isInteger(n)||n<1900||n>2200){alert("Enter a valid year.");return}year=n;view="year";render()}
+function navigate(v){view=v;render()}function openMonth(m){selectedMonth=m;view="month";render()}function openWeek(w){selectedWeek=w;view="week";render()}function openDay(d){selectedDate=dateKey(selectedMonth,d);view="day";render()}
+function render(){document.getElementById("yearLabel").textContent=year;stats();let app=document.getElementById("app");
+if(view==="year"){app.innerHTML=`<div class="section-head"><div><h2>My Yearly Goals</h2><p class="muted">Your big dreams for ${year}</p></div><button class="primary" onclick="addGoal()">+ Add Goal</button></div><div class="goal-card"><h3>🎯 Yearly Goals</h3>${goalList()}</div><div class="section-head"><div><h2>Monthly Breakdown</h2><p class="muted">12 months • ${year}</p></div></div><div class="month-grid">${Array.from({length:12},(_,m)=>`<div class="month-card" onclick="openMonth(${m})"><strong>${monthName(m)}</strong><p class="muted" style="margin:8px 0">${monthCount(m)} goals</p><div class="progress"><div style="width:${monthProgress(m)}%"></div></div><small class="muted">${monthProgress(m)}% completed →</small></div>`).join("")}</div>`}
+if(view==="month"){let weeks=monthWeeks(selectedMonth);app.innerHTML=`<button class="back" onclick="navigate('year')">← Back to Year</button><div class="section-head"><div><h2>${monthName(selectedMonth)} ${year}</h2><p class="muted">${daysInMonth(selectedMonth)} days • ${weeks.length} weekly blocks</p></div><button class="primary" onclick="addGoal()">+ Add Goal</button></div><div class="goal-card"><h3>Monthly Goals</h3>${goalList()}</div><h3 style="margin:25px 0 14px">Weekly Breakdown</h3><div class="month-grid">${weeks.map((w,i)=>`<div class="month-card" onclick="openWeek(${i})"><strong>Week ${i+1}</strong><p class="muted" style="margin:9px 0">Days ${w.start} – ${w.end}</p><small class="muted">${weekData(selectedMonth,i).goals.length+Object.values(weekData(selectedMonth,i).days).reduce((n,d)=>n+d.goals.length,0)} goals →</small></div>`).join("")}</div>`}
+if(view==="week"){let w=monthWeeks(selectedMonth)[selectedWeek];app.innerHTML=`<button class="back" onclick="navigate('month')">← Back to ${monthName(selectedMonth)}</button><div class="section-head"><div><h2>Week ${selectedWeek+1}</h2><p class="muted">${monthName(selectedMonth)} ${w.start} – ${w.end}</p></div><button class="primary" onclick="addGoal()">+ Add Goal</button></div><div class="goal-card"><h3>Weekly Goals</h3>${goalList()}</div><h3 style="margin:25px 0 12px">Daily Breakdown</h3><div class="day-grid">${Array.from({length:w.end-w.start+1},(_,i)=>{let d=w.start+i,goals=dayData(selectedMonth,d).goals;return `<div class="day ${goals.length?'has':''} ${goals.length&&goals.every(g=>g.done)?'done':''}" onclick="openDay(${d})">${d}<small>${goals.length} goals</small></div>`}).join("")}</div>`}
+if(view==="day"){let d=Number(selectedDate.split("-")[2]),date=new Date(year,selectedMonth,d);app.innerHTML=`<button class="back" onclick="navigate('week')">← Back to Week ${selectedWeek+1}</button><div class="section-head"><div><h2>${date.toLocaleDateString("en",{weekday:"long"})}</h2><p class="muted">${monthName(selectedMonth)} ${d}, ${year}</p></div><button class="primary" onclick="addGoal()">+ Add Goal</button></div><div class="goal-card"><h3>☀️ Today's Goals</h3>${goalList()}</div>`}
+}
+render();
+</script>
+</body>
+</html>
